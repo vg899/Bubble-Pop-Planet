@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bubble Pop Planet – Admin Panel</title>
+<style>
+:root{
+  --bg:#0a2540; --panel:#10335a; --line:#1d4a7a; --text:#eaf4ff; --muted:#9db8d6;
+  --accent:#3dd9c4; --warn:#ffb703; --bad:#ff5d73; --good:#3ddc84;
+  font-family: system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.5}
+header{padding:18px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:800}
+h2{font-size:17px;margin:0 0 12px;font-weight:800}
+main{max-width:920px;margin:0 auto;padding:16px;display:grid;gap:16px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:28px;font-weight:900;color:var(--accent)}
+.stat span{color:var(--muted);font-size:13px}
+label{display:block;font-size:14px;margin:10px 0 4px;color:var(--muted)}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;min-height:150px}
+button{padding:11px 16px;border:0;border-radius:8px;background:var(--accent);color:#04201c;font-weight:800;font-size:15px;cursor:pointer;min-height:44px}
+button.alt{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.switch{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px}
+.switch input{width:22px;height:22px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:700}
+.bar{height:10px;border-radius:5px;background:var(--accent);min-width:2px}
+.msg{margin-top:10px;font-size:14px}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--good)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+#login{max-width:420px;margin:60px auto;padding:0 16px}
+.hide{display:none}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <section>
+    <h2 id="loginTitle">Admin लॉगिन</h2>
+    <label for="pw">पासवर्ड</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="row"><button id="loginBtn">अंदर जाएँ</button></div>
+    <div id="loginMsg" class="msg err"></div>
+    <p class="note">पहली बार: जो पासवर्ड लिखेंगे वही आपका Admin पासवर्ड बन जाएगा (इसी ब्राउज़र में सेव होगा)। यह हल्का सा ताला है, बैंक जैसी सुरक्षा नहीं।</p>
+  </section>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+<header>
+  <h1>Bubble Pop Planet · Admin</h1>
+  <div class="row" style="margin:0">
+    <button class="alt" id="refreshBtn">रिफ्रेश</button>
+    <button class="alt" id="logoutBtn">लॉगआउट</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>1. यूज़र आँकड़े</h2>
+    <label for="dbUrl">Firebase Database URL</label>
+    <input id="dbUrl" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com">
+    <div class="row"><button id="saveDb">URL सेव करके आँकड़े लाओ</button></div>
+    <div id="statMsg" class="msg"></div>
+
+    <div class="grid" style="margin-top:14px">
+      <div class="stat"><b id="sTotal">–</b><span>कुल यूज़र (कुल इंस्टॉल जैसे)</span></div>
+      <div class="stat"><b id="sActive">–</b><span>आज गेम खेलने वाले यूज़र</span></div>
+      <div class="stat"><b id="sNew">–</b><span>आज के नए यूज़र</span></div>
+      <div class="stat"><b id="sPlays">–</b><span>आज कुल गेम (लेवल) खेले गए</span></div>
+      <div class="stat"><b id="sAvg">–</b><span>आज प्रति यूज़र औसत गेम</span></div>
+      <div class="stat"><b id="sRet">–</b><span>कल के यूज़र जो आज भी आए</span></div>
+    </div>
+
+    <h2 style="margin-top:20px">पिछले 7 दिन</h2>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>तारीख</th><th>एक्टिव यूज़र</th><th>नए यूज़र</th><th>गेम खेले</th><th></th></tr></thead>
+      <tbody id="weekBody"></tbody>
+    </table>
+    </div>
+    <p class="note">तारीख UTC के हिसाब से है (भारत में दिन सुबह 5:30 बजे बदलता है)।</p>
+  </section>
+
+  <section>
+    <h2>2. ऐड कंट्रोल (config.json बनाओ)</h2>
+    <div class="switch"><input type="checkbox" id="cAds" checked><label for="cAds" style="margin:0;color:var(--text)">सारे ऐड चालू (adsEnabled)</label></div>
+    <label for="cEvery">हर कितने लेवल बाद Interstitial ऐड (interstitialEvery)</label>
+    <input id="cEvery" type="number" min="1" value="3">
+    <label for="cGap">दो Interstitial के बीच कम से कम सेकंड (interstitialMinGapSec)</label>
+    <input id="cGap" type="number" min="0" value="90">
+    <label for="cFirst">पहला Interstitial किस लेवल से (firstInterstitialLevel)</label>
+    <input id="cFirst" type="number" min="1" value="3">
+    <label for="cOut">तैयार config.json</label>
+    <textarea id="cOut" readonly></textarea>
+    <div class="row">
+      <button id="copyCfg">कॉपी करो</button>
+      <button class="alt" id="dlCfg">config.json डाउनलोड</button>
+    </div>
+    <div id="cfgMsg" class="msg"></div>
+    <p class="note">कॉपी करके GitHub में अपने USERNAME.github.io रिपॉज़िटरी की <b>config.json</b> फाइल खोलें, पेंसिल (Edit) दबाएँ, पुराना हटाकर यह पेस्ट करें और Commit करें। ऐप अपडेट की ज़रूरत नहीं, अगली बार ऐप खुलते ही बदलाव लागू।</p>
+  </section>
+
+  <section>
+    <h2>3. ज़रूरी लिंक</h2>
+    <ul>
+      <li><a href="https://admob.google.com" target="_blank" rel="noopener">AdMob: कमाई, ऐड व्यू, eCPM</a></li>
+      <li><a href="https://play.google.com/console" target="_blank" rel="noopener">Play Console: इंस्टॉल, रेटिंग, क्रैश</a></li>
+      <li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase Console: Database</a></li>
+      <li><a href="https://github.com" target="_blank" rel="noopener">GitHub: Build App, config.json</a></li>
+    </ul>
+  </section>
+</main>
+</div>
+
+<script>
+(function(){
+  var LS = {pw:'bpp_admin_pw', db:'bpp_admin_db', ok:'bpp_admin_ok'};
+  var DEFAULT_DB = 'https://bubble-pop-planet-b4dc0-default-rtdb.asia-southeast1.firebasedatabase.app';
+  function $(id){return document.getElementById(id);}
+  function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function del(k){try{localStorage.removeItem(k);}catch(e){}}
+
+  async function sha(t){
+    var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+  }
+
+  /* ---------- Login ---------- */
+  function showApp(){
+    $('login').classList.add('hide'); $('app').classList.remove('hide');
+    $('dbUrl').value = get(LS.db) || DEFAULT_DB;
+    buildCfg();
+    if ($('dbUrl').value) loadStats();
+  }
+  function init(){
+    if (!get(LS.pw)) $('loginTitle').textContent = 'नया Admin पासवर्ड बनाइए';
+    if (sessionStorage.getItem(LS.ok) === '1' && get(LS.pw)) showApp();
+  }
+  $('loginBtn').onclick = async function(){
+    var p = $('pw').value;
+    if (p.length < 6){ $('loginMsg').textContent = 'पासवर्ड कम से कम 6 अक्षर का रखें।'; return; }
+    var h = await sha(p), saved = get(LS.pw);
+    if (!saved){ set(LS.pw, h); }
+    else if (saved !== h){ $('loginMsg').textContent = 'पासवर्ड गलत है।'; return; }
+    try{sessionStorage.setItem(LS.ok,'1');}catch(e){}
+    showApp();
+  };
+  $('pw').addEventListener('keydown', function(e){ if(e.key==='Enter') $('loginBtn').click(); });
+  $('logoutBtn').onclick = function(){ try{sessionStorage.removeItem(LS.ok);}catch(e){} location.reload(); };
+
+  /* ---------- Stats ---------- */
+  function today(off){
+    var d = new Date(); d.setUTCDate(d.getUTCDate() - (off||0));
+    return d.toISOString().slice(0,10);
+  }
+  async function keys(base, path){
+    var r = await fetch(base + '/' + path + '.json?shallow=true');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var j = await r.json();
+    return j ? Object.keys(j) : [];
+  }
+  async function loadStats(){
+    var base = ($('dbUrl').value || '').trim().replace(/\/+$/,'');
+    var m = $('statMsg');
+    if (!/^https:\/\/.+/.test(base)){ m.className='msg err'; m.textContent='सही Database URL डालें (https:// से शुरू)।'; return; }
+    m.className='msg'; m.textContent='आँकड़े आ रहे हैं...';
+    try{
+      var days = [];
+      for (var i=0;i<7;i++) days.push(today(i));
+      var total = (await keys(base,'users')).length;
+      var rows = [];
+      for (var k=0;k<days.length;k++){
+        var d = days[k];
+        var a = (await keys(base,'daily/'+d)).length;
+        var n = (await keys(base,'newusers/'+d)).length;
+        var p = (await keys(base,'plays/'+d)).length;
+        rows.push({d:d,a:a,n:n,p:p});
+      }
+      var t = rows[0];
+      $('sTotal').textContent = total;
+      $('sActive').textContent = t.a;
+      $('sNew').textContent = t.n;
+      $('sPlays').textContent = t.p;
+      $('sAvg').textContent = t.a ? (t.p / t.a).toFixed(1) : '0';
+      // retention: yesterday's active who are active today
+      var y = await keys(base,'daily/'+days[1]), td = await keys(base,'daily/'+days[0]);
+      var set1 = {}; td.forEach(function(x){set1[x]=1;});
+      var back = y.filter(function(x){return set1[x];}).length;
+      $('sRet').textContent = y.length ? Math.round(back*100/y.length) + '%' : '–';
+      var max = Math.max.apply(null, rows.map(function(r){return r.a;}).concat([1]));
+      $('weekBody').innerHTML = rows.map(function(r){
+        return '<tr><td>'+r.d+'</td><td>'+r.a+'</td><td>'+r.n+'</td><td>'+r.p+'</td><td style="width:30%"><div class="bar" style="width:'+Math.round(r.a*100/max)+'%"></div></td></tr>';
+      }).join('');
+      m.className='msg ok'; m.textContent='आँकड़े अपडेट हो गए: ' + new Date().toLocaleTimeString('hi-IN');
+    }catch(e){
+      m.className='msg err';
+      m.textContent='आँकड़े नहीं आए (' + e.message + '). Database URL और Firebase Rules जाँचें।';
+    }
+  }
+  $('saveDb').onclick = function(){ set(LS.db, ($('dbUrl').value||'').trim()); loadStats(); };
+  $('refreshBtn').onclick = loadStats;
+
+  /* ---------- Config builder ---------- */
+  function cfgObj(){
+    function n(id, def){ var v = parseInt($(id).value,10); return isNaN(v) ? def : Math.max(0,v); }
+    return {
+      adsEnabled: $('cAds').checked,
+      interstitialEvery: Math.max(1, n('cEvery',3)),
+      interstitialMinGapSec: n('cGap',90),
+      firstInterstitialLevel: Math.max(1, n('cFirst',3))
+    };
+  }
+  function buildCfg(){ $('cOut').value = JSON.stringify(cfgObj(), null, 2); }
+  ['cAds','cEvery','cGap','cFirst'].forEach(function(id){
+    $(id).addEventListener('input', buildCfg); $(id).addEventListener('change', buildCfg);
+  });
+  $('copyCfg').onclick = function(){
+    buildCfg();
+    var done = function(){ $('cfgMsg').className='msg ok'; $('cfgMsg').textContent='कॉपी हो गया। अब GitHub में config.json में पेस्ट करें।'; };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText($('cOut').value).then(done, function(){ $('cOut').select(); document.execCommand('copy'); done(); });
+    } else { $('cOut').select(); document.execCommand('copy'); done(); }
+  };
+  $('dlCfg').onclick = function(){
+    buildCfg();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$('cOut').value], {type:'application/json'}));
+    a.download = 'config.json'; document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>
